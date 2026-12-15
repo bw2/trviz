@@ -307,12 +307,16 @@ class Decomposer:
                     print(f"i{i}, m{m}, {backtrack[i]}")
 
         # Backtracking - getting decomposed motifs
+        # The last motif may end at any position j, not only at its last base, so that a partial copy of the motif
+        # at the end of the sequence becomes its own piece instead of being added as insertions to the last full
+        # motif. Positions are scanned from the motif's end so that, on a tie, the full motif is preferred.
         backtrack_start = None
         backtrack_max = min_score_threshold
         for m, motif in enumerate(motifs):
-            if backtrack_max < s[len(sequence), m, len(motif)]:
-                backtrack_max = s[len(sequence), m, len(motif)]
-                backtrack_start = (len(sequence), m, len(motif))
+            for j in range(len(motif), 0, -1):
+                if backtrack_max < s[len(sequence), m, j]:
+                    backtrack_max = s[len(sequence), m, j]
+                    backtrack_start = (len(sequence), m, j)
 
         if backtrack_start is None:
             raise ValueError("No good match greater than score threshold of {}".format(min_score_threshold))

@@ -259,3 +259,60 @@ def test_decompose_dp_tie_break(tr_decomposer_dp, sequence, motifs, kwargs, expe
         assert decomposed_tr == expected
 
 
+MOTIF_30BP = "GACCCTGACCTGACTAGTTTACAATCACAC"
+
+
+@pytest.mark.parametrize("mode", ["DP", "DP_CY"])
+@pytest.mark.parametrize(
+    "sequence, motifs, kwargs, expected",
+    [
+        (  # a 1 bp partial copy at the end used to be added to the last motif as an insertion
+                "ACGTTT" * 3 + "A",
+                ["ACGTTT"],
+                {},
+                ["ACGTTT", "ACGTTT", "ACGTTT", "A"],
+        ),
+        (  # partial copies up to a third of the motif length used to be added to the last motif
+                MOTIF_30BP * 3 + MOTIF_30BP[:10],
+                [MOTIF_30BP],
+                {},
+                [MOTIF_30BP, MOTIF_30BP, MOTIF_30BP, MOTIF_30BP[:10]],
+        ),
+        (  # longer partial copies were already their own piece
+                MOTIF_30BP * 3 + MOTIF_30BP[:15],
+                [MOTIF_30BP],
+                {},
+                [MOTIF_30BP, MOTIF_30BP, MOTIF_30BP, MOTIF_30BP[:15]],
+        ),
+        (
+                MOTIF_30BP * 3 + MOTIF_30BP[:10],
+                [MOTIF_30BP],
+                {'match_score': 5, 'mismatch_score': -4, 'insertion_score': -4, 'deletion_score': -4},
+                [MOTIF_30BP, MOTIF_30BP, MOTIF_30BP, MOTIF_30BP[:10]],
+        ),
+        (  # a last motif with a deletion at its end is unchanged
+                MOTIF_30BP * 2 + MOTIF_30BP[:-1],
+                [MOTIF_30BP],
+                {},
+                [MOTIF_30BP, MOTIF_30BP, MOTIF_30BP[:-1]],
+        ),
+        (  # an insertion inside a motif is unchanged
+                MOTIF_30BP + MOTIF_30BP[:15] + "A" + MOTIF_30BP[15:] + MOTIF_30BP + MOTIF_30BP[:4],
+                [MOTIF_30BP],
+                {},
+                [MOTIF_30BP, MOTIF_30BP[:15] + "A" + MOTIF_30BP[15:], MOTIF_30BP, MOTIF_30BP[:4]],
+        ),
+        (
+                "ACGTTT" * 4,
+                ["ACGTTT"],
+                {},
+                ["ACGTTT", "ACGTTT", "ACGTTT", "ACGTTT"],
+        ),
+    ]
+)
+def test_decompose_partial_motif_at_end_is_its_own_piece(mode, sequence, motifs, kwargs, expected):
+    if mode == "DP_CY":
+        pytest.importorskip("trviz.cy.decompose")
+    assert Decomposer(mode=mode).decompose(sequence, motifs, **kwargs) == expected
+
+
