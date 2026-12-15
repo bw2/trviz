@@ -2876,6 +2876,8 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
   int __pyx_v_start_j;
   int __pyx_v_found;
   __pyx_t_5trviz_2cy_9decompose_DTYPE_t __pyx_v_backtrack_max;
+  __pyx_t_5trviz_2cy_9decompose_DTYPE_t __pyx_v_partial_end_score;
+  int __pyx_v_partial_end_penalty_per_motif_position;
   int __pyx_v_cur_i;
   int __pyx_v_cur_m;
   int __pyx_v_cur_j;
@@ -5106,7 +5108,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  *     cdef int start_j = 0
  *     cdef bint found = False             # <<<<<<<<<<<<<<
  *     cdef DTYPE_t backtrack_max = min_score_threshold
- *     # The last motif may end at any position j, not only at its last base, so that a partial copy of the motif at
+ *     cdef DTYPE_t partial_end_score
  */
   __pyx_v_found = 0;
 
@@ -5114,26 +5116,42 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  *     cdef int start_j = 0
  *     cdef bint found = False
  *     cdef DTYPE_t backtrack_max = min_score_threshold             # <<<<<<<<<<<<<<
- *     # The last motif may end at any position j, not only at its last base, so that a partial copy of the motif at
- *     # the end of the sequence becomes its own piece instead of being added as insertions to the last full motif.
+ *     cdef DTYPE_t partial_end_score
+ *     cdef int partial_end_penalty_per_motif_position = max(0, match_score + deletion_score - mismatch_score)
  */
   __pyx_v_backtrack_max = __pyx_v_min_score_threshold;
 
-  /* "trviz/cy/decompose.pyx":222
+  /* "trviz/cy/decompose.pyx":220
+ *     cdef DTYPE_t backtrack_max = min_score_threshold
+ *     cdef DTYPE_t partial_end_score
+ *     cdef int partial_end_penalty_per_motif_position = max(0, match_score + deletion_score - mismatch_score)             # <<<<<<<<<<<<<<
+ *     # The last motif may end at any position j, not only at its last base, so that a partial copy of the motif at
  *     # the end of the sequence becomes its own piece instead of being added as insertions to the last full motif.
- *     # Positions are scanned from the motif's end so that, on a tie, the full motif is preferred.
+ */
+  __pyx_t_2 = ((__pyx_v_match_score + __pyx_v_deletion_score) - __pyx_v_mismatch_score);
+  __pyx_t_31 = 0;
+  if (((__pyx_t_2 > __pyx_t_31) != 0)) {
+    __pyx_t_32 = __pyx_t_2;
+  } else {
+    __pyx_t_32 = __pyx_t_31;
+  }
+  __pyx_v_partial_end_penalty_per_motif_position = __pyx_t_32;
+
+  /* "trviz/cy/decompose.pyx":227
+ *     # whose final j bases are substitutions can gain by being read as a shorter copy (its final j bases deleted)
+ *     # followed by a partial copy. So such substitutions do not split the last copy.
  *     for m, motif in enumerate(motifs):             # <<<<<<<<<<<<<<
- *         for j in range(len(motif), 0, -1):
- *             if backtrack_max < s[len(sequence), m, j]:
+ *         if backtrack_max < s[len(sequence), m, len(motif)]:
+ *             backtrack_max = s[len(sequence), m, len(motif)]
  */
   __pyx_t_2 = 0;
   __pyx_t_1 = __pyx_v_motifs; __Pyx_INCREF(__pyx_t_1); __pyx_t_18 = 0;
   for (;;) {
     if (__pyx_t_18 >= PyList_GET_SIZE(__pyx_t_1)) break;
     #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
-    __pyx_t_3 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_18); __Pyx_INCREF(__pyx_t_3); __pyx_t_18++; if (unlikely(0 < 0)) __PYX_ERR(0, 222, __pyx_L1_error)
+    __pyx_t_3 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_18); __Pyx_INCREF(__pyx_t_3); __pyx_t_18++; if (unlikely(0 < 0)) __PYX_ERR(0, 227, __pyx_L1_error)
     #else
-    __pyx_t_3 = PySequence_ITEM(__pyx_t_1, __pyx_t_18); __pyx_t_18++; if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 222, __pyx_L1_error)
+    __pyx_t_3 = PySequence_ITEM(__pyx_t_1, __pyx_t_18); __pyx_t_18++; if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 227, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
     #endif
     __Pyx_XDECREF_SET(__pyx_v_motif, __pyx_t_3);
@@ -5141,56 +5159,169 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
     __pyx_v_m = __pyx_t_2;
     __pyx_t_2 = (__pyx_t_2 + 1);
 
-    /* "trviz/cy/decompose.pyx":223
- *     # Positions are scanned from the motif's end so that, on a tie, the full motif is preferred.
+    /* "trviz/cy/decompose.pyx":228
+ *     # followed by a partial copy. So such substitutions do not split the last copy.
  *     for m, motif in enumerate(motifs):
- *         for j in range(len(motif), 0, -1):             # <<<<<<<<<<<<<<
- *             if backtrack_max < s[len(sequence), m, j]:
- *                 backtrack_max = s[len(sequence), m, j]
+ *         if backtrack_max < s[len(sequence), m, len(motif)]:             # <<<<<<<<<<<<<<
+ *             backtrack_max = s[len(sequence), m, len(motif)]
+ *             start_i = len(sequence)
  */
-    __pyx_t_7 = PyObject_Length(__pyx_v_motif); if (unlikely(__pyx_t_7 == ((Py_ssize_t)-1))) __PYX_ERR(0, 223, __pyx_L1_error)
-    for (__pyx_t_19 = __pyx_t_7; __pyx_t_19 > 0; __pyx_t_19-=1) {
+    __pyx_t_7 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_7 == ((Py_ssize_t)-1))) __PYX_ERR(0, 228, __pyx_L1_error)
+    __pyx_t_21 = PyObject_Length(__pyx_v_motif); if (unlikely(__pyx_t_21 == ((Py_ssize_t)-1))) __PYX_ERR(0, 228, __pyx_L1_error)
+    __pyx_t_24 = __pyx_t_7;
+    __pyx_t_27 = __pyx_v_m;
+    __pyx_t_26 = __pyx_t_21;
+    __pyx_t_5 = ((__pyx_v_backtrack_max < (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_s.rcbuffer->pybuffer.buf, __pyx_t_24, __pyx_pybuffernd_s.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_s.diminfo[1].strides, __pyx_t_26, __pyx_pybuffernd_s.diminfo[2].strides))) != 0);
+    if (__pyx_t_5) {
+
+      /* "trviz/cy/decompose.pyx":229
+ *     for m, motif in enumerate(motifs):
+ *         if backtrack_max < s[len(sequence), m, len(motif)]:
+ *             backtrack_max = s[len(sequence), m, len(motif)]             # <<<<<<<<<<<<<<
+ *             start_i = len(sequence)
+ *             start_m = m
+ */
+      __pyx_t_21 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_21 == ((Py_ssize_t)-1))) __PYX_ERR(0, 229, __pyx_L1_error)
+      __pyx_t_7 = PyObject_Length(__pyx_v_motif); if (unlikely(__pyx_t_7 == ((Py_ssize_t)-1))) __PYX_ERR(0, 229, __pyx_L1_error)
+      __pyx_t_26 = __pyx_t_21;
+      __pyx_t_27 = __pyx_v_m;
+      __pyx_t_24 = __pyx_t_7;
+      __pyx_v_backtrack_max = (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_s.rcbuffer->pybuffer.buf, __pyx_t_26, __pyx_pybuffernd_s.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_s.diminfo[1].strides, __pyx_t_24, __pyx_pybuffernd_s.diminfo[2].strides));
+
+      /* "trviz/cy/decompose.pyx":230
+ *         if backtrack_max < s[len(sequence), m, len(motif)]:
+ *             backtrack_max = s[len(sequence), m, len(motif)]
+ *             start_i = len(sequence)             # <<<<<<<<<<<<<<
+ *             start_m = m
+ *             start_j = len(motif)
+ */
+      __pyx_t_7 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_7 == ((Py_ssize_t)-1))) __PYX_ERR(0, 230, __pyx_L1_error)
+      __pyx_v_start_i = __pyx_t_7;
+
+      /* "trviz/cy/decompose.pyx":231
+ *             backtrack_max = s[len(sequence), m, len(motif)]
+ *             start_i = len(sequence)
+ *             start_m = m             # <<<<<<<<<<<<<<
+ *             start_j = len(motif)
+ *             found = True
+ */
+      __pyx_v_start_m = __pyx_v_m;
+
+      /* "trviz/cy/decompose.pyx":232
+ *             start_i = len(sequence)
+ *             start_m = m
+ *             start_j = len(motif)             # <<<<<<<<<<<<<<
+ *             found = True
+ *     for m, motif in enumerate(motifs):
+ */
+      __pyx_t_7 = PyObject_Length(__pyx_v_motif); if (unlikely(__pyx_t_7 == ((Py_ssize_t)-1))) __PYX_ERR(0, 232, __pyx_L1_error)
+      __pyx_v_start_j = __pyx_t_7;
+
+      /* "trviz/cy/decompose.pyx":233
+ *             start_m = m
+ *             start_j = len(motif)
+ *             found = True             # <<<<<<<<<<<<<<
+ *     for m, motif in enumerate(motifs):
+ *         for j in range(len(motif) - 1, 0, -1):
+ */
+      __pyx_v_found = 1;
+
+      /* "trviz/cy/decompose.pyx":228
+ *     # followed by a partial copy. So such substitutions do not split the last copy.
+ *     for m, motif in enumerate(motifs):
+ *         if backtrack_max < s[len(sequence), m, len(motif)]:             # <<<<<<<<<<<<<<
+ *             backtrack_max = s[len(sequence), m, len(motif)]
+ *             start_i = len(sequence)
+ */
+    }
+
+    /* "trviz/cy/decompose.pyx":227
+ *     # whose final j bases are substitutions can gain by being read as a shorter copy (its final j bases deleted)
+ *     # followed by a partial copy. So such substitutions do not split the last copy.
+ *     for m, motif in enumerate(motifs):             # <<<<<<<<<<<<<<
+ *         if backtrack_max < s[len(sequence), m, len(motif)]:
+ *             backtrack_max = s[len(sequence), m, len(motif)]
+ */
+  }
+  __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
+
+  /* "trviz/cy/decompose.pyx":234
+ *             start_j = len(motif)
+ *             found = True
+ *     for m, motif in enumerate(motifs):             # <<<<<<<<<<<<<<
+ *         for j in range(len(motif) - 1, 0, -1):
+ *             partial_end_score = s[len(sequence), m, j] - j * partial_end_penalty_per_motif_position
+ */
+  __pyx_t_2 = 0;
+  __pyx_t_1 = __pyx_v_motifs; __Pyx_INCREF(__pyx_t_1); __pyx_t_18 = 0;
+  for (;;) {
+    if (__pyx_t_18 >= PyList_GET_SIZE(__pyx_t_1)) break;
+    #if CYTHON_ASSUME_SAFE_MACROS && !CYTHON_AVOID_BORROWED_REFS
+    __pyx_t_3 = PyList_GET_ITEM(__pyx_t_1, __pyx_t_18); __Pyx_INCREF(__pyx_t_3); __pyx_t_18++; if (unlikely(0 < 0)) __PYX_ERR(0, 234, __pyx_L1_error)
+    #else
+    __pyx_t_3 = PySequence_ITEM(__pyx_t_1, __pyx_t_18); __pyx_t_18++; if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 234, __pyx_L1_error)
+    __Pyx_GOTREF(__pyx_t_3);
+    #endif
+    __Pyx_XDECREF_SET(__pyx_v_motif, __pyx_t_3);
+    __pyx_t_3 = 0;
+    __pyx_v_m = __pyx_t_2;
+    __pyx_t_2 = (__pyx_t_2 + 1);
+
+    /* "trviz/cy/decompose.pyx":235
+ *             found = True
+ *     for m, motif in enumerate(motifs):
+ *         for j in range(len(motif) - 1, 0, -1):             # <<<<<<<<<<<<<<
+ *             partial_end_score = s[len(sequence), m, j] - j * partial_end_penalty_per_motif_position
+ *             if backtrack_max < partial_end_score:
+ */
+    __pyx_t_7 = PyObject_Length(__pyx_v_motif); if (unlikely(__pyx_t_7 == ((Py_ssize_t)-1))) __PYX_ERR(0, 235, __pyx_L1_error)
+    for (__pyx_t_19 = (__pyx_t_7 - 1); __pyx_t_19 > 0; __pyx_t_19-=1) {
       __pyx_v_j = __pyx_t_19;
 
-      /* "trviz/cy/decompose.pyx":224
+      /* "trviz/cy/decompose.pyx":236
  *     for m, motif in enumerate(motifs):
- *         for j in range(len(motif), 0, -1):
- *             if backtrack_max < s[len(sequence), m, j]:             # <<<<<<<<<<<<<<
- *                 backtrack_max = s[len(sequence), m, j]
- *                 start_i = len(sequence)
+ *         for j in range(len(motif) - 1, 0, -1):
+ *             partial_end_score = s[len(sequence), m, j] - j * partial_end_penalty_per_motif_position             # <<<<<<<<<<<<<<
+ *             if backtrack_max < partial_end_score:
+ *                 backtrack_max = partial_end_score
  */
-      __pyx_t_21 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_21 == ((Py_ssize_t)-1))) __PYX_ERR(0, 224, __pyx_L1_error)
+      __pyx_t_21 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_21 == ((Py_ssize_t)-1))) __PYX_ERR(0, 236, __pyx_L1_error)
       __pyx_t_24 = __pyx_t_21;
       __pyx_t_27 = __pyx_v_m;
       __pyx_t_26 = __pyx_v_j;
-      __pyx_t_5 = ((__pyx_v_backtrack_max < (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_s.rcbuffer->pybuffer.buf, __pyx_t_24, __pyx_pybuffernd_s.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_s.diminfo[1].strides, __pyx_t_26, __pyx_pybuffernd_s.diminfo[2].strides))) != 0);
+      __pyx_v_partial_end_score = ((*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_s.rcbuffer->pybuffer.buf, __pyx_t_24, __pyx_pybuffernd_s.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_s.diminfo[1].strides, __pyx_t_26, __pyx_pybuffernd_s.diminfo[2].strides)) - (__pyx_v_j * __pyx_v_partial_end_penalty_per_motif_position));
+
+      /* "trviz/cy/decompose.pyx":237
+ *         for j in range(len(motif) - 1, 0, -1):
+ *             partial_end_score = s[len(sequence), m, j] - j * partial_end_penalty_per_motif_position
+ *             if backtrack_max < partial_end_score:             # <<<<<<<<<<<<<<
+ *                 backtrack_max = partial_end_score
+ *                 start_i = len(sequence)
+ */
+      __pyx_t_5 = ((__pyx_v_backtrack_max < __pyx_v_partial_end_score) != 0);
       if (__pyx_t_5) {
 
-        /* "trviz/cy/decompose.pyx":225
- *         for j in range(len(motif), 0, -1):
- *             if backtrack_max < s[len(sequence), m, j]:
- *                 backtrack_max = s[len(sequence), m, j]             # <<<<<<<<<<<<<<
+        /* "trviz/cy/decompose.pyx":238
+ *             partial_end_score = s[len(sequence), m, j] - j * partial_end_penalty_per_motif_position
+ *             if backtrack_max < partial_end_score:
+ *                 backtrack_max = partial_end_score             # <<<<<<<<<<<<<<
  *                 start_i = len(sequence)
  *                 start_m = m
  */
-        __pyx_t_21 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_21 == ((Py_ssize_t)-1))) __PYX_ERR(0, 225, __pyx_L1_error)
-        __pyx_t_26 = __pyx_t_21;
-        __pyx_t_27 = __pyx_v_m;
-        __pyx_t_24 = __pyx_v_j;
-        __pyx_v_backtrack_max = (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_s.rcbuffer->pybuffer.buf, __pyx_t_26, __pyx_pybuffernd_s.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_s.diminfo[1].strides, __pyx_t_24, __pyx_pybuffernd_s.diminfo[2].strides));
+        __pyx_v_backtrack_max = __pyx_v_partial_end_score;
 
-        /* "trviz/cy/decompose.pyx":226
- *             if backtrack_max < s[len(sequence), m, j]:
- *                 backtrack_max = s[len(sequence), m, j]
+        /* "trviz/cy/decompose.pyx":239
+ *             if backtrack_max < partial_end_score:
+ *                 backtrack_max = partial_end_score
  *                 start_i = len(sequence)             # <<<<<<<<<<<<<<
  *                 start_m = m
  *                 start_j = j
  */
-        __pyx_t_21 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_21 == ((Py_ssize_t)-1))) __PYX_ERR(0, 226, __pyx_L1_error)
+        __pyx_t_21 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_21 == ((Py_ssize_t)-1))) __PYX_ERR(0, 239, __pyx_L1_error)
         __pyx_v_start_i = __pyx_t_21;
 
-        /* "trviz/cy/decompose.pyx":227
- *                 backtrack_max = s[len(sequence), m, j]
+        /* "trviz/cy/decompose.pyx":240
+ *                 backtrack_max = partial_end_score
  *                 start_i = len(sequence)
  *                 start_m = m             # <<<<<<<<<<<<<<
  *                 start_j = j
@@ -5198,7 +5329,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
         __pyx_v_start_m = __pyx_v_m;
 
-        /* "trviz/cy/decompose.pyx":228
+        /* "trviz/cy/decompose.pyx":241
  *                 start_i = len(sequence)
  *                 start_m = m
  *                 start_j = j             # <<<<<<<<<<<<<<
@@ -5207,7 +5338,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
         __pyx_v_start_j = __pyx_v_j;
 
-        /* "trviz/cy/decompose.pyx":229
+        /* "trviz/cy/decompose.pyx":242
  *                 start_m = m
  *                 start_j = j
  *                 found = True             # <<<<<<<<<<<<<<
@@ -5216,27 +5347,27 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
         __pyx_v_found = 1;
 
-        /* "trviz/cy/decompose.pyx":224
- *     for m, motif in enumerate(motifs):
- *         for j in range(len(motif), 0, -1):
- *             if backtrack_max < s[len(sequence), m, j]:             # <<<<<<<<<<<<<<
- *                 backtrack_max = s[len(sequence), m, j]
+        /* "trviz/cy/decompose.pyx":237
+ *         for j in range(len(motif) - 1, 0, -1):
+ *             partial_end_score = s[len(sequence), m, j] - j * partial_end_penalty_per_motif_position
+ *             if backtrack_max < partial_end_score:             # <<<<<<<<<<<<<<
+ *                 backtrack_max = partial_end_score
  *                 start_i = len(sequence)
  */
       }
     }
 
-    /* "trviz/cy/decompose.pyx":222
- *     # the end of the sequence becomes its own piece instead of being added as insertions to the last full motif.
- *     # Positions are scanned from the motif's end so that, on a tie, the full motif is preferred.
+    /* "trviz/cy/decompose.pyx":234
+ *             start_j = len(motif)
+ *             found = True
  *     for m, motif in enumerate(motifs):             # <<<<<<<<<<<<<<
- *         for j in range(len(motif), 0, -1):
- *             if backtrack_max < s[len(sequence), m, j]:
+ *         for j in range(len(motif) - 1, 0, -1):
+ *             partial_end_score = s[len(sequence), m, j] - j * partial_end_penalty_per_motif_position
  */
   }
   __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-  /* "trviz/cy/decompose.pyx":231
+  /* "trviz/cy/decompose.pyx":244
  *                 found = True
  * 
  *     if not found:             # <<<<<<<<<<<<<<
@@ -5246,16 +5377,16 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
   __pyx_t_5 = ((!(__pyx_v_found != 0)) != 0);
   if (unlikely(__pyx_t_5)) {
 
-    /* "trviz/cy/decompose.pyx":232
+    /* "trviz/cy/decompose.pyx":245
  * 
  *     if not found:
  *         raise ValueError("No good match greater than score threshold of {}".format(min_score_threshold))             # <<<<<<<<<<<<<<
  * 
  *     if verbose:
  */
-    __pyx_t_3 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s_No_good_match_greater_than_score, __pyx_n_s_format); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 232, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s_No_good_match_greater_than_score, __pyx_n_s_format); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 245, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
-    __pyx_t_10 = __Pyx_PyInt_From_npy_int32(__pyx_v_min_score_threshold); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 232, __pyx_L1_error)
+    __pyx_t_10 = __Pyx_PyInt_From_npy_int32(__pyx_v_min_score_threshold); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 245, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_10);
     __pyx_t_9 = NULL;
     if (CYTHON_UNPACK_METHODS && likely(PyMethod_Check(__pyx_t_3))) {
@@ -5270,17 +5401,17 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
     __pyx_t_1 = (__pyx_t_9) ? __Pyx_PyObject_Call2Args(__pyx_t_3, __pyx_t_9, __pyx_t_10) : __Pyx_PyObject_CallOneArg(__pyx_t_3, __pyx_t_10);
     __Pyx_XDECREF(__pyx_t_9); __pyx_t_9 = 0;
     __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
-    if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 232, __pyx_L1_error)
+    if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 245, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
     __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
-    __pyx_t_3 = __Pyx_PyObject_CallOneArg(__pyx_builtin_ValueError, __pyx_t_1); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 232, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyObject_CallOneArg(__pyx_builtin_ValueError, __pyx_t_1); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 245, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
     __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
     __Pyx_Raise(__pyx_t_3, 0, 0, 0);
     __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
-    __PYX_ERR(0, 232, __pyx_L1_error)
+    __PYX_ERR(0, 245, __pyx_L1_error)
 
-    /* "trviz/cy/decompose.pyx":231
+    /* "trviz/cy/decompose.pyx":244
  *                 found = True
  * 
  *     if not found:             # <<<<<<<<<<<<<<
@@ -5289,7 +5420,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
   }
 
-  /* "trviz/cy/decompose.pyx":234
+  /* "trviz/cy/decompose.pyx":247
  *         raise ValueError("No good match greater than score threshold of {}".format(min_score_threshold))
  * 
  *     if verbose:             # <<<<<<<<<<<<<<
@@ -5299,16 +5430,16 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
   __pyx_t_5 = (__pyx_v_verbose != 0);
   if (__pyx_t_5) {
 
-    /* "trviz/cy/decompose.pyx":235
+    /* "trviz/cy/decompose.pyx":248
  * 
  *     if verbose:
  *         print("Best score: ", backtrack_max)             # <<<<<<<<<<<<<<
  * 
  *     cdef int cur_i = start_i
  */
-    __pyx_t_3 = __Pyx_PyInt_From_npy_int32(__pyx_v_backtrack_max); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 235, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyInt_From_npy_int32(__pyx_v_backtrack_max); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 248, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
-    __pyx_t_1 = PyTuple_New(2); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 235, __pyx_L1_error)
+    __pyx_t_1 = PyTuple_New(2); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 248, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
     __Pyx_INCREF(__pyx_kp_s_Best_score);
     __Pyx_GIVEREF(__pyx_kp_s_Best_score);
@@ -5316,10 +5447,10 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
     __Pyx_GIVEREF(__pyx_t_3);
     PyTuple_SET_ITEM(__pyx_t_1, 1, __pyx_t_3);
     __pyx_t_3 = 0;
-    if (__Pyx_PrintOne(0, __pyx_t_1) < 0) __PYX_ERR(0, 235, __pyx_L1_error)
+    if (__Pyx_PrintOne(0, __pyx_t_1) < 0) __PYX_ERR(0, 248, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
 
-    /* "trviz/cy/decompose.pyx":234
+    /* "trviz/cy/decompose.pyx":247
  *         raise ValueError("No good match greater than score threshold of {}".format(min_score_threshold))
  * 
  *     if verbose:             # <<<<<<<<<<<<<<
@@ -5328,7 +5459,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
   }
 
-  /* "trviz/cy/decompose.pyx":237
+  /* "trviz/cy/decompose.pyx":250
  *         print("Best score: ", backtrack_max)
  * 
  *     cdef int cur_i = start_i             # <<<<<<<<<<<<<<
@@ -5337,7 +5468,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
   __pyx_v_cur_i = __pyx_v_start_i;
 
-  /* "trviz/cy/decompose.pyx":238
+  /* "trviz/cy/decompose.pyx":251
  * 
  *     cdef int cur_i = start_i
  *     cdef int cur_m = start_m             # <<<<<<<<<<<<<<
@@ -5346,7 +5477,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
   __pyx_v_cur_m = __pyx_v_start_m;
 
-  /* "trviz/cy/decompose.pyx":239
+  /* "trviz/cy/decompose.pyx":252
  *     cdef int cur_i = start_i
  *     cdef int cur_m = start_m
  *     cdef int cur_j = start_j             # <<<<<<<<<<<<<<
@@ -5355,7 +5486,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
   __pyx_v_cur_j = __pyx_v_start_j;
 
-  /* "trviz/cy/decompose.pyx":240
+  /* "trviz/cy/decompose.pyx":253
  *     cdef int cur_m = start_m
  *     cdef int cur_j = start_j
  *     cdef int prev_i = -1             # <<<<<<<<<<<<<<
@@ -5364,7 +5495,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
   __pyx_v_prev_i = -1;
 
-  /* "trviz/cy/decompose.pyx":241
+  /* "trviz/cy/decompose.pyx":254
  *     cdef int cur_j = start_j
  *     cdef int prev_i = -1
  *     cdef int prev_j = -1             # <<<<<<<<<<<<<<
@@ -5373,17 +5504,17 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
   __pyx_v_prev_j = -1;
 
-  /* "trviz/cy/decompose.pyx":242
+  /* "trviz/cy/decompose.pyx":255
  *     cdef int prev_i = -1
  *     cdef int prev_j = -1
  *     cdef int motif_end = len(sequence)             # <<<<<<<<<<<<<<
  *     cdef str decomposed_motif = ""
  *     cdef list decomposed_motifs = []
  */
-  __pyx_t_18 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_18 == ((Py_ssize_t)-1))) __PYX_ERR(0, 242, __pyx_L1_error)
+  __pyx_t_18 = PyObject_Length(__pyx_v_sequence); if (unlikely(__pyx_t_18 == ((Py_ssize_t)-1))) __PYX_ERR(0, 255, __pyx_L1_error)
   __pyx_v_motif_end = __pyx_t_18;
 
-  /* "trviz/cy/decompose.pyx":243
+  /* "trviz/cy/decompose.pyx":256
  *     cdef int prev_j = -1
  *     cdef int motif_end = len(sequence)
  *     cdef str decomposed_motif = ""             # <<<<<<<<<<<<<<
@@ -5393,19 +5524,19 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
   __Pyx_INCREF(__pyx_kp_s__4);
   __pyx_v_decomposed_motif = __pyx_kp_s__4;
 
-  /* "trviz/cy/decompose.pyx":244
+  /* "trviz/cy/decompose.pyx":257
  *     cdef int motif_end = len(sequence)
  *     cdef str decomposed_motif = ""
  *     cdef list decomposed_motifs = []             # <<<<<<<<<<<<<<
  * 
  *     while True:
  */
-  __pyx_t_1 = PyList_New(0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 244, __pyx_L1_error)
+  __pyx_t_1 = PyList_New(0); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 257, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_1);
   __pyx_v_decomposed_motifs = ((PyObject*)__pyx_t_1);
   __pyx_t_1 = 0;
 
-  /* "trviz/cy/decompose.pyx":246
+  /* "trviz/cy/decompose.pyx":259
  *     cdef list decomposed_motifs = []
  * 
  *     while True:             # <<<<<<<<<<<<<<
@@ -5414,7 +5545,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
   while (1) {
 
-    /* "trviz/cy/decompose.pyx":247
+    /* "trviz/cy/decompose.pyx":260
  * 
  *     while True:
  *         if verbose:             # <<<<<<<<<<<<<<
@@ -5424,20 +5555,20 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
     __pyx_t_5 = (__pyx_v_verbose != 0);
     if (__pyx_t_5) {
 
-      /* "trviz/cy/decompose.pyx":248
+      /* "trviz/cy/decompose.pyx":261
  *     while True:
  *         if verbose:
  *             print("Backtrack pointer", (cur_i, cur_m, cur_j))             # <<<<<<<<<<<<<<
  *         i = cur_i
  *         m = cur_m
  */
-      __pyx_t_1 = __Pyx_PyInt_From_int(__pyx_v_cur_i); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 248, __pyx_L1_error)
+      __pyx_t_1 = __Pyx_PyInt_From_int(__pyx_v_cur_i); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 261, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_1);
-      __pyx_t_3 = __Pyx_PyInt_From_int(__pyx_v_cur_m); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 248, __pyx_L1_error)
+      __pyx_t_3 = __Pyx_PyInt_From_int(__pyx_v_cur_m); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 261, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_3);
-      __pyx_t_10 = __Pyx_PyInt_From_int(__pyx_v_cur_j); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 248, __pyx_L1_error)
+      __pyx_t_10 = __Pyx_PyInt_From_int(__pyx_v_cur_j); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 261, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_10);
-      __pyx_t_9 = PyTuple_New(3); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 248, __pyx_L1_error)
+      __pyx_t_9 = PyTuple_New(3); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 261, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_9);
       __Pyx_GIVEREF(__pyx_t_1);
       PyTuple_SET_ITEM(__pyx_t_9, 0, __pyx_t_1);
@@ -5448,7 +5579,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
       __pyx_t_1 = 0;
       __pyx_t_3 = 0;
       __pyx_t_10 = 0;
-      __pyx_t_10 = PyTuple_New(2); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 248, __pyx_L1_error)
+      __pyx_t_10 = PyTuple_New(2); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 261, __pyx_L1_error)
       __Pyx_GOTREF(__pyx_t_10);
       __Pyx_INCREF(__pyx_kp_s_Backtrack_pointer);
       __Pyx_GIVEREF(__pyx_kp_s_Backtrack_pointer);
@@ -5456,10 +5587,10 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
       __Pyx_GIVEREF(__pyx_t_9);
       PyTuple_SET_ITEM(__pyx_t_10, 1, __pyx_t_9);
       __pyx_t_9 = 0;
-      if (__Pyx_PrintOne(0, __pyx_t_10) < 0) __PYX_ERR(0, 248, __pyx_L1_error)
+      if (__Pyx_PrintOne(0, __pyx_t_10) < 0) __PYX_ERR(0, 261, __pyx_L1_error)
       __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
 
-      /* "trviz/cy/decompose.pyx":247
+      /* "trviz/cy/decompose.pyx":260
  * 
  *     while True:
  *         if verbose:             # <<<<<<<<<<<<<<
@@ -5468,7 +5599,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
     }
 
-    /* "trviz/cy/decompose.pyx":249
+    /* "trviz/cy/decompose.pyx":262
  *         if verbose:
  *             print("Backtrack pointer", (cur_i, cur_m, cur_j))
  *         i = cur_i             # <<<<<<<<<<<<<<
@@ -5477,7 +5608,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
     __pyx_v_i = __pyx_v_cur_i;
 
-    /* "trviz/cy/decompose.pyx":250
+    /* "trviz/cy/decompose.pyx":263
  *             print("Backtrack pointer", (cur_i, cur_m, cur_j))
  *         i = cur_i
  *         m = cur_m             # <<<<<<<<<<<<<<
@@ -5486,7 +5617,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
     __pyx_v_m = __pyx_v_cur_m;
 
-    /* "trviz/cy/decompose.pyx":251
+    /* "trviz/cy/decompose.pyx":264
  *         i = cur_i
  *         m = cur_m
  *         j = cur_j             # <<<<<<<<<<<<<<
@@ -5495,7 +5626,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
     __pyx_v_j = __pyx_v_cur_j;
 
-    /* "trviz/cy/decompose.pyx":253
+    /* "trviz/cy/decompose.pyx":266
  *         j = cur_j
  * 
  *         if prev_j == 1 and j != 1:  # decompose             # <<<<<<<<<<<<<<
@@ -5506,14 +5637,14 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
     if (__pyx_t_23) {
     } else {
       __pyx_t_5 = __pyx_t_23;
-      goto __pyx_L53_bool_binop_done;
+      goto __pyx_L56_bool_binop_done;
     }
     __pyx_t_23 = ((__pyx_v_j != 1) != 0);
     __pyx_t_5 = __pyx_t_23;
-    __pyx_L53_bool_binop_done:;
+    __pyx_L56_bool_binop_done:;
     if (__pyx_t_5) {
 
-      /* "trviz/cy/decompose.pyx":257
+      /* "trviz/cy/decompose.pyx":270
  *             # sequence[prev_i: motif_end].
  *             # update motif_end
  *             if verbose:             # <<<<<<<<<<<<<<
@@ -5523,16 +5654,16 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
       __pyx_t_5 = (__pyx_v_verbose != 0);
       if (__pyx_t_5) {
 
-        /* "trviz/cy/decompose.pyx":258
+        /* "trviz/cy/decompose.pyx":271
  *             # update motif_end
  *             if verbose:
  *                 print("Decomposed motif: ", decomposed_motif[::-1])             # <<<<<<<<<<<<<<
  *             if prev_i == 0:
  *                 decomposed_motifs.append(sequence[:motif_end])
  */
-        __pyx_t_10 = __Pyx_PyObject_GetItem(__pyx_v_decomposed_motif, __pyx_slice__5); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 258, __pyx_L1_error)
+        __pyx_t_10 = __Pyx_PyObject_GetItem(__pyx_v_decomposed_motif, __pyx_slice__5); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 271, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_10);
-        __pyx_t_9 = PyTuple_New(2); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 258, __pyx_L1_error)
+        __pyx_t_9 = PyTuple_New(2); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 271, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_9);
         __Pyx_INCREF(__pyx_kp_s_Decomposed_motif);
         __Pyx_GIVEREF(__pyx_kp_s_Decomposed_motif);
@@ -5540,10 +5671,10 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
         __Pyx_GIVEREF(__pyx_t_10);
         PyTuple_SET_ITEM(__pyx_t_9, 1, __pyx_t_10);
         __pyx_t_10 = 0;
-        if (__Pyx_PrintOne(0, __pyx_t_9) < 0) __PYX_ERR(0, 258, __pyx_L1_error)
+        if (__Pyx_PrintOne(0, __pyx_t_9) < 0) __PYX_ERR(0, 271, __pyx_L1_error)
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-        /* "trviz/cy/decompose.pyx":257
+        /* "trviz/cy/decompose.pyx":270
  *             # sequence[prev_i: motif_end].
  *             # update motif_end
  *             if verbose:             # <<<<<<<<<<<<<<
@@ -5552,7 +5683,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
       }
 
-      /* "trviz/cy/decompose.pyx":259
+      /* "trviz/cy/decompose.pyx":272
  *             if verbose:
  *                 print("Decomposed motif: ", decomposed_motif[::-1])
  *             if prev_i == 0:             # <<<<<<<<<<<<<<
@@ -5562,7 +5693,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
       __pyx_t_5 = ((__pyx_v_prev_i == 0) != 0);
       if (__pyx_t_5) {
 
-        /* "trviz/cy/decompose.pyx":260
+        /* "trviz/cy/decompose.pyx":273
  *                 print("Decomposed motif: ", decomposed_motif[::-1])
  *             if prev_i == 0:
  *                 decomposed_motifs.append(sequence[:motif_end])             # <<<<<<<<<<<<<<
@@ -5571,24 +5702,24 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
         if (unlikely(__pyx_v_sequence == Py_None)) {
           PyErr_SetString(PyExc_TypeError, "'NoneType' object is not subscriptable");
-          __PYX_ERR(0, 260, __pyx_L1_error)
+          __PYX_ERR(0, 273, __pyx_L1_error)
         }
-        __pyx_t_9 = PySequence_GetSlice(__pyx_v_sequence, 0, __pyx_v_motif_end); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 260, __pyx_L1_error)
+        __pyx_t_9 = PySequence_GetSlice(__pyx_v_sequence, 0, __pyx_v_motif_end); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 273, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_9);
-        __pyx_t_36 = __Pyx_PyList_Append(__pyx_v_decomposed_motifs, __pyx_t_9); if (unlikely(__pyx_t_36 == ((int)-1))) __PYX_ERR(0, 260, __pyx_L1_error)
+        __pyx_t_36 = __Pyx_PyList_Append(__pyx_v_decomposed_motifs, __pyx_t_9); if (unlikely(__pyx_t_36 == ((int)-1))) __PYX_ERR(0, 273, __pyx_L1_error)
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-        /* "trviz/cy/decompose.pyx":259
+        /* "trviz/cy/decompose.pyx":272
  *             if verbose:
  *                 print("Decomposed motif: ", decomposed_motif[::-1])
  *             if prev_i == 0:             # <<<<<<<<<<<<<<
  *                 decomposed_motifs.append(sequence[:motif_end])
  *                 # print("Added {}".format(sequence[:motif_end]))
  */
-        goto __pyx_L56;
+        goto __pyx_L59;
       }
 
-      /* "trviz/cy/decompose.pyx":263
+      /* "trviz/cy/decompose.pyx":276
  *                 # print("Added {}".format(sequence[:motif_end]))
  *             else:
  *                 decomposed_motifs.append(sequence[prev_i-1:motif_end])             # <<<<<<<<<<<<<<
@@ -5598,16 +5729,16 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
       /*else*/ {
         if (unlikely(__pyx_v_sequence == Py_None)) {
           PyErr_SetString(PyExc_TypeError, "'NoneType' object is not subscriptable");
-          __PYX_ERR(0, 263, __pyx_L1_error)
+          __PYX_ERR(0, 276, __pyx_L1_error)
         }
-        __pyx_t_9 = PySequence_GetSlice(__pyx_v_sequence, (__pyx_v_prev_i - 1), __pyx_v_motif_end); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 263, __pyx_L1_error)
+        __pyx_t_9 = PySequence_GetSlice(__pyx_v_sequence, (__pyx_v_prev_i - 1), __pyx_v_motif_end); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 276, __pyx_L1_error)
         __Pyx_GOTREF(__pyx_t_9);
-        __pyx_t_36 = __Pyx_PyList_Append(__pyx_v_decomposed_motifs, __pyx_t_9); if (unlikely(__pyx_t_36 == ((int)-1))) __PYX_ERR(0, 263, __pyx_L1_error)
+        __pyx_t_36 = __Pyx_PyList_Append(__pyx_v_decomposed_motifs, __pyx_t_9); if (unlikely(__pyx_t_36 == ((int)-1))) __PYX_ERR(0, 276, __pyx_L1_error)
         __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
       }
-      __pyx_L56:;
+      __pyx_L59:;
 
-      /* "trviz/cy/decompose.pyx":265
+      /* "trviz/cy/decompose.pyx":278
  *                 decomposed_motifs.append(sequence[prev_i-1:motif_end])
  *                 # print("Added {}".format(sequence[prev_i-1:motif_end]))
  *             motif_end = prev_i-1 if prev_i > 0 else motif_end             # <<<<<<<<<<<<<<
@@ -5615,13 +5746,13 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  *             # decomposed_motif = ""
  */
       if (((__pyx_v_prev_i > 0) != 0)) {
-        __pyx_t_31 = (__pyx_v_prev_i - 1);
+        __pyx_t_32 = (__pyx_v_prev_i - 1);
       } else {
-        __pyx_t_31 = __pyx_v_motif_end;
+        __pyx_t_32 = __pyx_v_motif_end;
       }
-      __pyx_v_motif_end = __pyx_t_31;
+      __pyx_v_motif_end = __pyx_t_32;
 
-      /* "trviz/cy/decompose.pyx":253
+      /* "trviz/cy/decompose.pyx":266
  *         j = cur_j
  * 
  *         if prev_j == 1 and j != 1:  # decompose             # <<<<<<<<<<<<<<
@@ -5630,7 +5761,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
     }
 
-    /* "trviz/cy/decompose.pyx":272
+    /* "trviz/cy/decompose.pyx":285
  *         #     decomposed_motif += sequence[i - 1]
  * 
  *         if i == 0 and j == 0:             # <<<<<<<<<<<<<<
@@ -5641,23 +5772,23 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
     if (__pyx_t_23) {
     } else {
       __pyx_t_5 = __pyx_t_23;
-      goto __pyx_L58_bool_binop_done;
+      goto __pyx_L61_bool_binop_done;
     }
     __pyx_t_23 = ((__pyx_v_j == 0) != 0);
     __pyx_t_5 = __pyx_t_23;
-    __pyx_L58_bool_binop_done:;
+    __pyx_L61_bool_binop_done:;
     if (__pyx_t_5) {
 
-      /* "trviz/cy/decompose.pyx":278
+      /* "trviz/cy/decompose.pyx":291
  *             #     print("Added {}".format(sequence[:motif_end]))
  *             #     decomposed_motifs.append(sequence[:motif_end])
  *             break             # <<<<<<<<<<<<<<
  * 
  *         prev_i = i
  */
-      goto __pyx_L50_break;
+      goto __pyx_L53_break;
 
-      /* "trviz/cy/decompose.pyx":272
+      /* "trviz/cy/decompose.pyx":285
  *         #     decomposed_motif += sequence[i - 1]
  * 
  *         if i == 0 and j == 0:             # <<<<<<<<<<<<<<
@@ -5666,7 +5797,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
     }
 
-    /* "trviz/cy/decompose.pyx":280
+    /* "trviz/cy/decompose.pyx":293
  *             break
  * 
  *         prev_i = i             # <<<<<<<<<<<<<<
@@ -5675,7 +5806,7 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
     __pyx_v_prev_i = __pyx_v_i;
 
-    /* "trviz/cy/decompose.pyx":281
+    /* "trviz/cy/decompose.pyx":294
  * 
  *         prev_i = i
  *         prev_j = j             # <<<<<<<<<<<<<<
@@ -5684,45 +5815,45 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
     __pyx_v_prev_j = __pyx_v_j;
 
-    /* "trviz/cy/decompose.pyx":282
+    /* "trviz/cy/decompose.pyx":295
  *         prev_i = i
  *         prev_j = j
  *         cur_i = bt_i[i, m, j]             # <<<<<<<<<<<<<<
  *         cur_m = bt_m[i, m, j]
  *         cur_j = bt_j[i, m, j]
  */
-    __pyx_t_24 = __pyx_v_i;
+    __pyx_t_26 = __pyx_v_i;
     __pyx_t_27 = __pyx_v_m;
-    __pyx_t_26 = __pyx_v_j;
-    __pyx_v_cur_i = (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_bt_i.rcbuffer->pybuffer.buf, __pyx_t_24, __pyx_pybuffernd_bt_i.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_bt_i.diminfo[1].strides, __pyx_t_26, __pyx_pybuffernd_bt_i.diminfo[2].strides));
+    __pyx_t_24 = __pyx_v_j;
+    __pyx_v_cur_i = (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_bt_i.rcbuffer->pybuffer.buf, __pyx_t_26, __pyx_pybuffernd_bt_i.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_bt_i.diminfo[1].strides, __pyx_t_24, __pyx_pybuffernd_bt_i.diminfo[2].strides));
 
-    /* "trviz/cy/decompose.pyx":283
+    /* "trviz/cy/decompose.pyx":296
  *         prev_j = j
  *         cur_i = bt_i[i, m, j]
  *         cur_m = bt_m[i, m, j]             # <<<<<<<<<<<<<<
  *         cur_j = bt_j[i, m, j]
  * 
  */
-    __pyx_t_26 = __pyx_v_i;
+    __pyx_t_24 = __pyx_v_i;
     __pyx_t_27 = __pyx_v_m;
-    __pyx_t_24 = __pyx_v_j;
-    __pyx_v_cur_m = (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_bt_m.rcbuffer->pybuffer.buf, __pyx_t_26, __pyx_pybuffernd_bt_m.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_bt_m.diminfo[1].strides, __pyx_t_24, __pyx_pybuffernd_bt_m.diminfo[2].strides));
+    __pyx_t_26 = __pyx_v_j;
+    __pyx_v_cur_m = (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_bt_m.rcbuffer->pybuffer.buf, __pyx_t_24, __pyx_pybuffernd_bt_m.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_bt_m.diminfo[1].strides, __pyx_t_26, __pyx_pybuffernd_bt_m.diminfo[2].strides));
 
-    /* "trviz/cy/decompose.pyx":284
+    /* "trviz/cy/decompose.pyx":297
  *         cur_i = bt_i[i, m, j]
  *         cur_m = bt_m[i, m, j]
  *         cur_j = bt_j[i, m, j]             # <<<<<<<<<<<<<<
  * 
  *     if verbose:
  */
-    __pyx_t_24 = __pyx_v_i;
+    __pyx_t_26 = __pyx_v_i;
     __pyx_t_27 = __pyx_v_m;
-    __pyx_t_26 = __pyx_v_j;
-    __pyx_v_cur_j = (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_bt_j.rcbuffer->pybuffer.buf, __pyx_t_24, __pyx_pybuffernd_bt_j.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_bt_j.diminfo[1].strides, __pyx_t_26, __pyx_pybuffernd_bt_j.diminfo[2].strides));
+    __pyx_t_24 = __pyx_v_j;
+    __pyx_v_cur_j = (*__Pyx_BufPtrStrided3d(__pyx_t_5trviz_2cy_9decompose_DTYPE_t *, __pyx_pybuffernd_bt_j.rcbuffer->pybuffer.buf, __pyx_t_26, __pyx_pybuffernd_bt_j.diminfo[0].strides, __pyx_t_27, __pyx_pybuffernd_bt_j.diminfo[1].strides, __pyx_t_24, __pyx_pybuffernd_bt_j.diminfo[2].strides));
   }
-  __pyx_L50_break:;
+  __pyx_L53_break:;
 
-  /* "trviz/cy/decompose.pyx":286
+  /* "trviz/cy/decompose.pyx":299
  *         cur_j = bt_j[i, m, j]
  * 
  *     if verbose:             # <<<<<<<<<<<<<<
@@ -5732,18 +5863,18 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
   __pyx_t_5 = (__pyx_v_verbose != 0);
   if (__pyx_t_5) {
 
-    /* "trviz/cy/decompose.pyx":287
+    /* "trviz/cy/decompose.pyx":300
  * 
  *     if verbose:
  *         print("Input     : {}".format(''.join(decomposed_motifs[::-1])))             # <<<<<<<<<<<<<<
  *         print("Decomposed: {}".format(' '.join(decomposed_motifs[::-1])))
  * 
  */
-    __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s_Input, __pyx_n_s_format); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 287, __pyx_L1_error)
+    __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s_Input, __pyx_n_s_format); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 300, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_10);
-    __pyx_t_3 = __Pyx_PyObject_GetItem(__pyx_v_decomposed_motifs, __pyx_slice__5); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 287, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyObject_GetItem(__pyx_v_decomposed_motifs, __pyx_slice__5); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 300, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
-    __pyx_t_1 = __Pyx_PyString_Join(__pyx_kp_s__4, __pyx_t_3); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 287, __pyx_L1_error)
+    __pyx_t_1 = __Pyx_PyString_Join(__pyx_kp_s__4, __pyx_t_3); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 300, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
     __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
     __pyx_t_3 = NULL;
@@ -5759,24 +5890,24 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
     __pyx_t_9 = (__pyx_t_3) ? __Pyx_PyObject_Call2Args(__pyx_t_10, __pyx_t_3, __pyx_t_1) : __Pyx_PyObject_CallOneArg(__pyx_t_10, __pyx_t_1);
     __Pyx_XDECREF(__pyx_t_3); __pyx_t_3 = 0;
     __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
-    if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 287, __pyx_L1_error)
+    if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 300, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_9);
     __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
-    if (__Pyx_PrintOne(0, __pyx_t_9) < 0) __PYX_ERR(0, 287, __pyx_L1_error)
+    if (__Pyx_PrintOne(0, __pyx_t_9) < 0) __PYX_ERR(0, 300, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-    /* "trviz/cy/decompose.pyx":288
+    /* "trviz/cy/decompose.pyx":301
  *     if verbose:
  *         print("Input     : {}".format(''.join(decomposed_motifs[::-1])))
  *         print("Decomposed: {}".format(' '.join(decomposed_motifs[::-1])))             # <<<<<<<<<<<<<<
  * 
  *     return decomposed_motifs[::-1]
  */
-    __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s_Decomposed, __pyx_n_s_format); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 288, __pyx_L1_error)
+    __pyx_t_10 = __Pyx_PyObject_GetAttrStr(__pyx_kp_s_Decomposed, __pyx_n_s_format); if (unlikely(!__pyx_t_10)) __PYX_ERR(0, 301, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_10);
-    __pyx_t_1 = __Pyx_PyObject_GetItem(__pyx_v_decomposed_motifs, __pyx_slice__5); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 288, __pyx_L1_error)
+    __pyx_t_1 = __Pyx_PyObject_GetItem(__pyx_v_decomposed_motifs, __pyx_slice__5); if (unlikely(!__pyx_t_1)) __PYX_ERR(0, 301, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_1);
-    __pyx_t_3 = __Pyx_PyString_Join(__pyx_kp_s__6, __pyx_t_1); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 288, __pyx_L1_error)
+    __pyx_t_3 = __Pyx_PyString_Join(__pyx_kp_s__6, __pyx_t_1); if (unlikely(!__pyx_t_3)) __PYX_ERR(0, 301, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_3);
     __Pyx_DECREF(__pyx_t_1); __pyx_t_1 = 0;
     __pyx_t_1 = NULL;
@@ -5792,13 +5923,13 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
     __pyx_t_9 = (__pyx_t_1) ? __Pyx_PyObject_Call2Args(__pyx_t_10, __pyx_t_1, __pyx_t_3) : __Pyx_PyObject_CallOneArg(__pyx_t_10, __pyx_t_3);
     __Pyx_XDECREF(__pyx_t_1); __pyx_t_1 = 0;
     __Pyx_DECREF(__pyx_t_3); __pyx_t_3 = 0;
-    if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 288, __pyx_L1_error)
+    if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 301, __pyx_L1_error)
     __Pyx_GOTREF(__pyx_t_9);
     __Pyx_DECREF(__pyx_t_10); __pyx_t_10 = 0;
-    if (__Pyx_PrintOne(0, __pyx_t_9) < 0) __PYX_ERR(0, 288, __pyx_L1_error)
+    if (__Pyx_PrintOne(0, __pyx_t_9) < 0) __PYX_ERR(0, 301, __pyx_L1_error)
     __Pyx_DECREF(__pyx_t_9); __pyx_t_9 = 0;
 
-    /* "trviz/cy/decompose.pyx":286
+    /* "trviz/cy/decompose.pyx":299
  *         cur_j = bt_j[i, m, j]
  * 
  *     if verbose:             # <<<<<<<<<<<<<<
@@ -5807,13 +5938,13 @@ static PyObject *__pyx_f_5trviz_2cy_9decompose_decompose_cy(PyObject *__pyx_v_se
  */
   }
 
-  /* "trviz/cy/decompose.pyx":290
+  /* "trviz/cy/decompose.pyx":303
  *         print("Decomposed: {}".format(' '.join(decomposed_motifs[::-1])))
  * 
  *     return decomposed_motifs[::-1]             # <<<<<<<<<<<<<<
  */
   __Pyx_XDECREF(__pyx_r);
-  __pyx_t_9 = __Pyx_PyObject_GetItem(__pyx_v_decomposed_motifs, __pyx_slice__5); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 290, __pyx_L1_error)
+  __pyx_t_9 = __Pyx_PyObject_GetItem(__pyx_v_decomposed_motifs, __pyx_slice__5); if (unlikely(!__pyx_t_9)) __PYX_ERR(0, 303, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_t_9);
   __pyx_r = ((PyObject*)__pyx_t_9);
   __pyx_t_9 = 0;
@@ -7155,14 +7286,14 @@ static CYTHON_SMALL_CODE int __Pyx_InitCachedConstants(void) {
   __Pyx_RefNannyDeclarations
   __Pyx_RefNannySetupContext("__Pyx_InitCachedConstants", 0);
 
-  /* "trviz/cy/decompose.pyx":258
+  /* "trviz/cy/decompose.pyx":271
  *             # update motif_end
  *             if verbose:
  *                 print("Decomposed motif: ", decomposed_motif[::-1])             # <<<<<<<<<<<<<<
  *             if prev_i == 0:
  *                 decomposed_motifs.append(sequence[:motif_end])
  */
-  __pyx_slice__5 = PySlice_New(Py_None, Py_None, __pyx_int_neg_1); if (unlikely(!__pyx_slice__5)) __PYX_ERR(0, 258, __pyx_L1_error)
+  __pyx_slice__5 = PySlice_New(Py_None, Py_None, __pyx_int_neg_1); if (unlikely(!__pyx_slice__5)) __PYX_ERR(0, 271, __pyx_L1_error)
   __Pyx_GOTREF(__pyx_slice__5);
   __Pyx_GIVEREF(__pyx_slice__5);
 
