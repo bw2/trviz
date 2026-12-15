@@ -302,9 +302,46 @@ MOTIF_30BP = "GACCCTGACCTGACTAGTTTACAATCACAC"
                 {},
                 ["ACGTTT", "ACGTTT", "ACGTTT", "ACGTTT"],
         ),
+        (  # a substitution at the last base of the last motif does not split it off as a partial copy
+                "ACGTTT" * 3 + "ACGTTA",
+                ["ACGTTT"],
+                {},
+                ["ACGTTT", "ACGTTT", "ACGTTT", "ACGTTA"],
+        ),
+        (
+                "CGGCGGCGC",
+                ["CGG"],
+                {},
+                ["CGG", "CGG", "CGC"],
+        ),
+        (
+                MOTIF_30BP * 2 + MOTIF_30BP[:-1] + "G",
+                [MOTIF_30BP],
+                {'match_score': 5, 'mismatch_score': -4, 'insertion_score': -4, 'deletion_score': -4},
+                [MOTIF_30BP, MOTIF_30BP, MOTIF_30BP[:-1] + "G"],
+        ),
+        (  # on a tie, a full copy of a later motif is preferred over a partial copy of an earlier motif
+                # (these scores make the partial end penalty 0, so both ends score the same)
+                "ACGTACGTACGTAC",
+                ["ACGT", "ACGTAC"],
+                {'match_score': 1, 'mismatch_score': -1, 'insertion_score': -2, 'deletion_score': -2},
+                ["ACGT", "ACGT", "ACGTAC"],
+        ),
+        (
+                "AAATAA",
+                ["AAATA", "AAATAA"],
+                {'match_score': 1, 'mismatch_score': -1, 'insertion_score': -2, 'deletion_score': -2},
+                ["AAATAA"],
+        ),
+        (  # a partial copy of a later motif at the end of the sequence is its own piece
+                "ACGTTT" * 3 + "GC",
+                ["ACGTTT", "GCCTTAGG"],
+                {},
+                ["ACGTTT", "ACGTTT", "ACGTTT", "GC"],
+        ),
     ]
 )
-def test_decompose_partial_motif_at_end_is_its_own_piece(mode, sequence, motifs, kwargs, expected):
+def test_decompose_end_of_sequence(mode, sequence, motifs, kwargs, expected):
     if mode == "DP_CY":
         pytest.importorskip("trviz.cy.decompose")
     assert Decomposer(mode=mode).decompose(sequence, motifs, **kwargs) == expected
